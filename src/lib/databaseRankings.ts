@@ -18,6 +18,9 @@ export interface SwimmerEventRanking {
   clubName: string | null;
   date: string;
   meetName: string | null;
+  /** Annual personal best or an edition-specific World Transplant Games ranking. */
+  rankingScope?: 'season' | 'wtg';
+  competitionName?: string | null;
 }
 
 export function normalizeRankingGender(value: string | null | undefined): Ranking['gender'] | null {

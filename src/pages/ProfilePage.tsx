@@ -1,7 +1,7 @@
 import SortableTable from '../components/SortableTable';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Camera, MapPin, Medal, Music2, Settings2, Timer, ShieldCheck, Eye, EyeOff, MoreVertical } from 'lucide-react';
+import { CalendarDays, Camera, ChevronDown, MapPin, Medal, Music2, Settings2, Timer, ShieldCheck, Eye, EyeOff, MoreVertical } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getFlagEmoji } from '../lib/utils';
 import { athletes } from '../data/athletes';
@@ -87,6 +87,45 @@ function ProfilePanel({ title, action, children }: { title: string; action?: Rea
       </div>
       <div className="p-5 sm:p-6">{children}</div>
     </section>
+  );
+}
+
+function groupBySeason<T>(items: T[], getSeason: (item: T) => number | null) {
+  const groups = new Map<number | null, T[]>();
+  items.forEach(item => {
+    const season = getSeason(item);
+    groups.set(season, [...(groups.get(season) ?? []), item]);
+  });
+  return [...groups.entries()]
+    .map(([season, rows]) => ({ season, rows }))
+    .sort((a, b) => (b.season ?? 0) - (a.season ?? 0));
+}
+
+function SeasonDisclosure({
+  season,
+  itemCount,
+  itemLabel,
+  defaultOpen,
+  children,
+}: {
+  season: number | null;
+  itemCount: number;
+  itemLabel: string;
+  defaultOpen: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <details open={open} onToggle={event => setOpen(event.currentTarget.open)} className="border border-[var(--border)] bg-white">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        <span>{season ?? 'Season not recorded'}</span>
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--muted)]">
+          {itemCount} {itemLabel}
+          <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </summary>
+      <div className="border-t border-[var(--border)] p-3 sm:p-4">{children}</div>
+    </details>
   );
 }
 
@@ -236,7 +275,8 @@ export default function ProfilePage() {
       // belong to the same swimmer. Keep the fastest season/event entry once.
       const bestByEvent = new Map<string, SwimmerEventRanking>();
       profileRows.flat().forEach(row => {
-        const key = [row.event, row.gender, row.ageGroup, row.course, row.season].map(value => String(value).trim().toLocaleLowerCase()).join('|');
+        const key = [row.event, row.gender, row.ageGroup, row.course, row.season, row.rankingScope ?? 'season', row.competitionName ?? '']
+          .map(value => String(value).trim().toLocaleLowerCase()).join('|');
         const previous = bestByEvent.get(key);
         const rowSeconds = validTimeSeconds(row.time) ?? Number.POSITIVE_INFINITY;
         const previousSeconds = previous ? validTimeSeconds(previous.time) ?? Number.POSITIVE_INFINITY : Number.POSITIVE_INFINITY;
@@ -315,6 +355,27 @@ export default function ProfilePage() {
     const dateB = b.submitted_meets?.meet_date ?? b.created_at;
     return dateB.localeCompare(dateA);
   });
+  const profileResultsBySeason = groupBySeason(profileResults, result => {
+    if (result.submitted_meets?.meet_year) return result.submitted_meets.meet_year;
+    const date = result.submitted_meets?.meet_date ?? result.created_at;
+    const year = Number(date.slice(0, 4));
+    return Number.isInteger(year) && year > 0 ? year : null;
+  });
+  const visibleProfileRankings = profileRankings.filter(ranking => {
+    if (ranking.rankingScope === 'wtg') return true;
+    return !profileRankings.some(gamesRanking => {
+      if (gamesRanking.rankingScope !== 'wtg' || gamesRanking.season !== ranking.season) return false;
+      const sameEvent = [gamesRanking.event, gamesRanking.gender, gamesRanking.ageGroup, gamesRanking.course]
+        .every((value, index) => String(value).trim().toLocaleLowerCase() === String([ranking.event, ranking.gender, ranking.ageGroup, ranking.course][index]).trim().toLocaleLowerCase());
+      const sameTime = gamesRanking.time.trim() === ranking.time.trim();
+      const sameMeet = (gamesRanking.competitionName || gamesRanking.meetName || '').trim().toLocaleLowerCase()
+        === (ranking.meetName || '').trim().toLocaleLowerCase();
+      const gamesDate = gamesRanking.date.slice(0, 10);
+      const seasonBestDate = ranking.date.slice(0, 10);
+      return sameEvent && sameTime && sameMeet && gamesDate === seasonBestDate;
+    });
+  });
+  const profileRankingsBySeason = groupBySeason(visibleProfileRankings, ranking => ranking.season || null);
   const bestTimesByStroke = swimmerDatabaseResults.reduce((best, result) => {
     if (result.is_relay) return best;
     const stroke = strokeForEvent(result.event);
@@ -837,11 +898,15 @@ export default function ProfilePage() {
               <p className="mb-4 text-sm text-[var(--muted)]">Results linked to your swimmer profile and results you have submitted.</p>
               {!databaseResultsLoading && !profileResults.some(result => result.submitted_meets?.is_world_transplant_games) && <p className="mb-4 border-l-2 border-[var(--accent)] bg-[var(--paper)] px-3 py-2 text-sm text-[var(--muted)]">No World Transplant Games results are linked to this profile yet. If you have competed at the Games, <Link to="/claim" className="font-semibold text-[var(--blue)] underline underline-offset-2">claim the matching athlete profile</Link> so its results can be connected to your account.</p>}
               {correctionNotice && <p role="status" aria-live="polite" className="mb-4 border-l-2 border-emerald-600 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{correctionNotice}</p>}
-              {databaseResultsLoading ? <SkeletonTable rows={5} columns={5} /> : databaseResultsError ? <p role="status" className="py-5 text-sm text-[var(--muted)]">Your results could not be loaded. Try refreshing the page.</p> : profileResults.length ? <div className="ta-table-scroll">
-                <SortableTable><table className="w-full border-collapse text-left">
-                  <thead><tr className="ta-table-header"><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Event</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Time</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Round</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Course</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Date</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Meet</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Correction</th></tr></thead>
-                  <tbody>{profileResults.map(result => <tr key={result.id} className="ta-table-row"><td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{result.event || '—'}</td><td className="px-3 py-3 text-right font-mono text-sm font-bold text-[var(--blue)]">{result.time || '—'}</td><td className="px-3 py-3 text-xs text-[var(--muted)]">{result.round_name || 'Round not recorded'}</td><td className="px-3 py-3 font-mono text-xs text-[var(--muted)]">{result.course || result.submitted_meets?.course || '—'}</td><td className="px-3 py-3 text-xs text-[var(--muted)]">{result.submitted_meets?.meet_date || result.created_at.slice(0, 10) || '—'}</td><td className="max-w-56 truncate px-3 py-3 text-xs text-[var(--muted)]">{result.submitted_meets?.name || '—'}</td><td className="px-3 py-3 text-xs">{correctionStatuses[result.id]?.status === 'pending' ? <span className="font-semibold text-amber-700">Under review</span> : correctionStatuses[result.id]?.status === 'approved' ? <span className="font-semibold text-emerald-700" title={correctionStatuses[result.id].reviewer_note ?? undefined}>{correctionStatuses[result.id].correction_type === 'other' ? 'Report reviewed' : 'Correction approved'}</span> : result.status === 'verified' && result.swimmer_id && auth.isLoggedIn ? <button type="button" onClick={() => { setCorrectionTarget(result); setCorrectionType('time'); setProposedCorrectionTime(result.time); setProposedCorrectionRound(result.round_name ?? ''); setCorrectionReason(''); setCorrectionEvidenceUrl(''); setCorrectionError(''); }} className="font-semibold text-[var(--blue)] underline underline-offset-2">{correctionStatuses[result.id]?.status === 'rejected' ? 'Report again' : 'Report a correction'}</button> : <span className="text-[var(--muted)]">—</span>}</td></tr>)}</tbody>
-                </table></SortableTable>
+              {databaseResultsLoading ? <SkeletonTable rows={5} columns={5} /> : databaseResultsError ? <p role="status" className="py-5 text-sm text-[var(--muted)]">Your results could not be loaded. Try refreshing the page.</p> : profileResults.length ? <div className="space-y-3">
+                {profileResultsBySeason.map(({ season, rows }, index) => <SeasonDisclosure key={season ?? 'unknown'} season={season} itemCount={rows.length} itemLabel={rows.length === 1 ? 'swim' : 'swims'} defaultOpen={index === 0}>
+                  <div className="ta-table-scroll">
+                    <SortableTable><table className="w-full border-collapse text-left">
+                      <thead><tr className="ta-table-header"><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Event</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Time</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Round</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Course</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Date</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Meet</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Correction</th></tr></thead>
+                      <tbody>{rows.map(result => <tr key={result.id} className="ta-table-row"><td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{result.event || '—'}</td><td className="px-3 py-3 text-right font-mono text-sm font-bold text-[var(--blue)]">{result.time || '—'}</td><td className="px-3 py-3 text-xs text-[var(--muted)]">{result.round_name || 'Round not recorded'}</td><td className="px-3 py-3 font-mono text-xs text-[var(--muted)]">{result.course || result.submitted_meets?.course || '—'}</td><td className="px-3 py-3 text-xs text-[var(--muted)]">{result.submitted_meets?.meet_date || result.created_at.slice(0, 10) || '—'}</td><td className="max-w-56 truncate px-3 py-3 text-xs text-[var(--muted)]">{result.submitted_meets?.name || '—'}</td><td className="px-3 py-3 text-xs">{correctionStatuses[result.id]?.status === 'pending' ? <span className="font-semibold text-amber-700">Under review</span> : correctionStatuses[result.id]?.status === 'approved' ? <span className="font-semibold text-emerald-700" title={correctionStatuses[result.id].reviewer_note ?? undefined}>{correctionStatuses[result.id].correction_type === 'other' ? 'Report reviewed' : 'Correction approved'}</span> : result.status === 'verified' && result.swimmer_id && auth.isLoggedIn ? <button type="button" onClick={() => { setCorrectionTarget(result); setCorrectionType('time'); setProposedCorrectionTime(result.time); setProposedCorrectionRound(result.round_name ?? ''); setCorrectionReason(''); setCorrectionEvidenceUrl(''); setCorrectionError(''); }} className="font-semibold text-[var(--blue)] underline underline-offset-2">{correctionStatuses[result.id]?.status === 'rejected' ? 'Report again' : 'Report a correction'}</button> : <span className="text-[var(--muted)]">—</span>}</td></tr>)}</tbody>
+                    </table></SortableTable>
+                  </div>
+                </SeasonDisclosure>)}
               </div> : <div className="py-12 text-center"><Timer size={24} className="mx-auto text-[var(--blue)]" /><p className="mt-3 font-semibold text-[var(--ink)]">No swims linked yet</p><p className="mt-1 text-sm text-[var(--muted)]">Once your results are connected to your account, your times will appear here.</p></div>}
             </ProfilePanel>
           </div>
@@ -927,20 +992,23 @@ export default function ProfilePage() {
           <div className="mt-6 space-y-5">
             <ProfilePanel title="World and club positions">
               <p className="mb-5 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">Positions compare your fastest time from each calendar year with swimmers in the same season, event, age group, gender, and course. Each season and distance is ranked separately.</p>
-              {!profileRankingsLoading && !profileRankings.some(row => /world transplant games/i.test(row.meetName ?? '')) && <p className="mb-4 border-l-2 border-[var(--accent)] bg-[var(--paper)] px-3 py-2 text-sm text-[var(--muted)]">World Transplant Games rankings will appear once those results are linked to this swimmer profile. <Link to="/claim" className="font-semibold text-[var(--blue)] underline underline-offset-2">Claim the matching athlete profile</Link> to request that link.</p>}
-              {profileRankingsLoading ? <SkeletonTable rows={5} columns={8} /> : profileRankingsError ? <p role="status" className="border border-[var(--border)] bg-[var(--paper)] px-4 py-6 text-sm text-red-700">Rankings could not be loaded: {profileRankingsError}</p> : profileRankings.length ? <div className="ta-table-scroll"><SortableTable><table className="w-full border-collapse text-left">
-                <thead><tr className="ta-table-header"><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Season</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Stroke</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Event</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Category</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Best time</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Meet / date</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">World</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Club</th></tr></thead>
-                <tbody>{profileRankings.map(row => <tr key={`${row.event}-${row.ageGroup}-${row.gender}-${row.course}-${row.season}`} className="ta-table-row">
-                  <td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{row.season}</td>
-                  <td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{row.stroke}</td>
-                  <td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{row.event}</td>
-                  <td className="px-3 py-3 text-xs text-[var(--muted)]">{row.gender} · {row.ageGroup} · {row.course}</td>
-                  <td className="px-3 py-3 text-right font-mono text-sm font-bold text-[var(--navy)]">{row.time}</td>
-                  <td className="px-3 py-3 text-xs text-[var(--muted)]">{row.meetName || 'Meet not recorded'}{row.date ? ` · ${row.date.slice(0, 10)}` : ''}</td>
-                  <td className="px-3 py-3 text-right text-sm"><span className="font-mono font-bold text-[var(--blue)]">#{row.worldRank}</span><span className="ml-1 text-xs text-[var(--muted)]">of {row.worldSwimmerCount}</span></td>
-                  <td className="px-3 py-3 text-right text-sm">{row.clubRank ? <><span className="font-mono font-bold text-[var(--blue)]">#{row.clubRank}</span><span className="ml-1 text-xs text-[var(--muted)]">of {row.clubSwimmerCount}</span></> : <span className="text-xs text-[var(--muted)]">{row.clubName || user.club ? 'Not ranked' : 'No club'}</span>}</td>
-                </tr>)}</tbody>
-              </table></SortableTable></div> : <div className="py-12 text-center"><p className="font-semibold text-[var(--ink)]">No event rankings yet</p><p className="mx-auto mt-1 max-w-xl text-sm text-[var(--muted)]">Rankings will appear once your results are linked to your swimmer profile and include a recognized course and age group.</p></div>}
+              {profileRankingsLoading ? <SkeletonTable rows={5} columns={8} /> : profileRankingsError ? <p role="status" className="border border-[var(--border)] bg-[var(--paper)] px-4 py-6 text-sm text-red-700">Rankings could not be loaded: {profileRankingsError}</p> : profileRankings.length ? <div className="space-y-3">
+                {profileRankingsBySeason.map(({ season, rows }, index) => <SeasonDisclosure key={season ?? 'unknown'} season={season} itemCount={rows.length} itemLabel={rows.length === 1 ? 'ranking' : 'rankings'} defaultOpen={index === 0}>
+                    <div className="ta-table-scroll"><SortableTable><table className="w-full border-collapse text-left">
+                      <thead><tr className="ta-table-header"><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Ranking</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Stroke</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Event</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Category</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Best time</th><th className="px-3 py-3 font-mono text-[10px] uppercase tracking-widest">Meet / date</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">World</th><th className="px-3 py-3 text-right font-mono text-[10px] uppercase tracking-widest">Club</th></tr></thead>
+                      <tbody>{rows.map(row => <tr key={`${row.event}-${row.ageGroup}-${row.gender}-${row.course}-${row.rankingScope ?? 'season'}-${row.competitionName ?? ''}`} className="ta-table-row">
+                        <td className="px-3 py-3 text-xs font-semibold text-[var(--muted)]">{row.rankingScope === 'wtg' ? 'World Transplant Games' : 'Season best'}</td>
+                        <td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{row.stroke}</td>
+                        <td className="px-3 py-3 text-sm font-semibold text-[var(--ink)]">{row.event}</td>
+                        <td className="px-3 py-3 text-xs text-[var(--muted)]">{row.gender} · {row.ageGroup} · {row.course}</td>
+                        <td className="px-3 py-3 text-right font-mono text-sm font-bold text-[var(--navy)]">{row.time}</td>
+                        <td className="px-3 py-3 text-xs text-[var(--muted)]">{row.competitionName || row.meetName || 'Meet not recorded'}{row.date ? ` · ${row.date.slice(0, 10)}` : ''}</td>
+                        <td className="px-3 py-3 text-right text-sm"><span className="font-mono font-bold text-[var(--blue)]">#{row.worldRank}</span><span className="ml-1 text-xs text-[var(--muted)]">of {row.worldSwimmerCount}</span></td>
+                        <td className="px-3 py-3 text-right text-sm">{row.clubRank ? <><span className="font-mono font-bold text-[var(--blue)]">#{row.clubRank}</span><span className="ml-1 text-xs text-[var(--muted)]">of {row.clubSwimmerCount}</span></> : <span className="text-xs text-[var(--muted)]">{row.clubName || user.club ? 'Not ranked' : 'No club'}</span>}</td>
+                      </tr>)}</tbody>
+                    </table></SortableTable></div>
+                </SeasonDisclosure>)}
+              </div> : <div className="py-12 text-center"><p className="font-semibold text-[var(--ink)]">No event rankings yet</p><p className="mx-auto mt-1 max-w-xl text-sm text-[var(--muted)]">Rankings will appear once your results are linked to your swimmer profile and include a recognized course and age group.</p></div>}
             </ProfilePanel>
           </div>
         )}

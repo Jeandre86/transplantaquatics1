@@ -36,9 +36,6 @@ export default function Footer() {
             <p className="mt-4 text-sm leading-relaxed max-w-xs" style={{ color: 'var(--muted-on-dark)' }}>
               A global home for transplant aquatics.
             </p>
-            <p className="mt-4 text-sm font-semibold" style={{ color: 'var(--accent)', fontFamily: "'Manrope', sans-serif" }}>
-              Different journeys. Same water.
-            </p>
           </div>
 
           {/* Explore */}
@@ -117,16 +114,24 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div
-          className="mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3"
-          style={{ borderTop: '1px solid var(--navy-light)' }}
-        >
+        <div className="mt-12 pt-6 flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center" style={{ borderTop: '1px solid var(--navy-light)' }}>
           <p className="font-mono text-xs" style={{ color: 'var(--muted-on-dark)' }}>
             Copyright © 2026 Transplant Aquatics All rights reserved.
           </p>
-          <p className="font-mono text-xs" style={{ color: 'var(--muted-on-dark)' }}>
-            Different journeys. Same water.
-          </p>
+          <div className="text-left sm:text-right">
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--muted-on-dark)' }}>
+              Built and maintained as a side project by{' '}
+              <a href="https://outside-the-norm.vercel.app/" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-white/40 underline-offset-4 transition-colors hover:text-[var(--accent)]">
+                Outside the norm
+              </a>
+            </p>
+            <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--accent)', fontFamily: "'Manrope', sans-serif" }}>
+              Have a digital project in mind?{' '}
+              <a href="https://outside-the-norm.vercel.app/#contact" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-white/40 underline-offset-4 transition-colors hover:text-[var(--accent)]">
+                Contact us
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>
