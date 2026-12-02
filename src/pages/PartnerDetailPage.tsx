@@ -35,7 +35,7 @@ export default function PartnerDetailPage() {
     <div className="mx-auto max-w-7xl space-y-9 px-4 py-7 sm:px-6 sm:py-9">
       <section aria-label={`${partner.name} logo`}>
         <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-dark)]">{partner.category}</p>
-        <div className="flex justify-center py-1"><img src={partner.logo} alt={partner.logoAlt} className="h-auto max-h-28 w-[min(100%,420px)] object-contain" width="600" height="150" /></div>
+        <div className="my-[70px] flex justify-center"><img src={partner.logo} alt={partner.logoAlt} className="h-auto max-h-28 w-[min(100%,420px)] object-contain" width="600" height="150" /></div>
       </section>
 
       <section className="grid overflow-hidden border border-[var(--border)] bg-white md:grid-cols-[minmax(0,1fr)_205px]" aria-label={`${partner.name} details`}>
