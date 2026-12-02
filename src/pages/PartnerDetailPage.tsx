@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ExternalLink, Handshake } from 'lucide-react';
 import EmptyState from '../components/EmptyState';
-import PageHeading from '../components/PageHeading';
+import Eyebrow from '../components/Eyebrow';
 import PartnerDisclosure from '../components/PartnerDisclosure';
 import { getPartner } from '../data/partners';
 import type { Partner } from '../types/partner';
@@ -29,9 +29,14 @@ export default function PartnerDetailPage() {
   if (!partner) return <div className="bg-[var(--paper)] px-4 py-12"><div className="mx-auto max-w-7xl"><EmptyState title="Partner not found" subtitle="This partner page may have moved or the address may be incorrect." action={<Link to="/partners" className="text-sm font-semibold text-[var(--accent-dark)] hover:underline">Back to partners</Link>} /></div></div>;
 
   return <div className="bg-[var(--paper)]">
-    <PageHeading eyebrow="More" title="Partners" description="We welcome organisations that want to support transplant swimming.">
-      <Link to="/partners" className="inline-flex min-h-7 items-center gap-1.5 text-[10px] font-semibold text-white transition-colors duration-150 ease-out hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"><ArrowLeft size={12} aria-hidden="true" />Back to partners</Link>
-    </PageHeading>
+    <section className="ta-page-top border-b border-[var(--navy-light)]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 md:py-16">
+        <Link to="/partners" className="mb-8 inline-flex items-center gap-2 text-sm text-white/75 transition-colors hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"><ArrowLeft size={16} aria-hidden="true" />All partners</Link>
+        <Eyebrow color="accent" onDark>More</Eyebrow>
+        <h1 className="mt-4 max-w-5xl text-4xl font-extrabold leading-[1.08] tracking-tight text-[var(--ink-on-dark)] sm:text-5xl lg:text-6xl">Partners</h1>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--muted-on-dark)] sm:text-base">We welcome organisations that want to support transplant swimming.</p>
+      </div>
+    </section>
     <div className="mx-auto max-w-7xl space-y-9 px-4 py-7 sm:px-6 sm:py-9">
       <section aria-label={`${partner.name} logo`}>
         <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-dark)]">{partner.category}</p>
