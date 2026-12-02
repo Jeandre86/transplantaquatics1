@@ -18,7 +18,7 @@ const ABOUT_LINKS = [
   { to: '/about/what-we-do', label: 'What We Do', detail: 'How swimming brings transplant communities together.' },
   { to: '/about/transplant-swimming-and-the-games', label: 'Transplant Swimming and the Games', detail: 'Discover the sport and the Games.' },
   { to: '/about/community-and-clubs', label: 'Community and Clubs', detail: 'Find your place in the community.' },
-  { to: '/about/partners', label: 'Partners', detail: 'The organisations helping us move forward.' },
+  { to: '/partners', label: 'Partners', detail: 'The organisations helping us move forward.' },
   { to: '/about/contact-us', label: 'Contact Us', detail: 'Get in touch with the Transplant Aquatics team.' },
 ];
 
@@ -32,7 +32,7 @@ export default function Header() {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAboutActive = location.pathname.startsWith('/about');
+  const isAboutActive = location.pathname.startsWith('/about') || location.pathname.startsWith('/partners');
 
   // Close dropdown on click-outside
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function Header() {
   useEffect(() => {
     setAboutOpen(false);
     setMobileOpen(false);
-    setMobileAboutOpen(location.pathname.startsWith('/about'));
+    setMobileAboutOpen(location.pathname.startsWith('/about') || location.pathname.startsWith('/partners'));
   }, [location.pathname]);
 
   const handleSignOut = () => {
@@ -108,19 +108,19 @@ export default function Header() {
               <button
                 type="button"
                 aria-expanded={aboutOpen}
-                aria-controls="about-navigation-menu"
+                aria-controls="more-navigation-menu"
                 aria-current={isAboutActive ? 'page' : undefined}
                 onClick={() => setAboutOpen(open => !open)}
                 className={`inline-flex h-full items-center gap-1 border-b-2 px-3 pt-0.5 text-sm font-medium transition-colors ${isAboutActive ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/70 hover:text-white'}`}
                 onKeyDown={event => { if (event.key === 'ArrowDown') setAboutOpen(true); }}
               >
-                About <ChevronDown size={14} className={`transition-transform ${aboutOpen ? 'rotate-180' : ''}`} />
+                More <ChevronDown size={14} className={`transition-transform ${aboutOpen ? 'rotate-180' : ''}`} />
               </button>
               {aboutOpen && (
                 <div
-                  id="about-navigation-menu"
+                  id="more-navigation-menu"
                   role="region"
-                  aria-label="About navigation"
+                  aria-label="More navigation"
                   onMouseLeave={() => setAboutOpen(false)}
                   className="absolute left-1/2 top-full z-50 mt-3 grid max-h-[calc(100dvh-5rem)] w-[min(760px,calc(100vw-2rem))] -translate-x-1/2 grid-cols-[1.2fr_0.8fr] overflow-y-auto border shadow-2xl lg:left-auto lg:right-0 lg:translate-x-0 xl:left-1/2 xl:right-auto xl:-translate-x-1/2"
                   style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
@@ -316,14 +316,14 @@ export default function Header() {
               <button
                 type="button"
                 aria-expanded={mobileAboutOpen}
-                aria-controls="mobile-about-navigation-menu"
+                aria-controls="mobile-more-navigation-menu"
                 onClick={() => setMobileAboutOpen(open => !open)}
                   className={`flex items-center gap-2 border-b-2 px-5 py-3 text-xl font-semibold transition-colors sm:text-2xl ${isAboutActive ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/75 hover:text-white'}`}
               >
-              About <ChevronDown size={18} className={`transition-transform ${mobileAboutOpen ? 'rotate-180' : ''}`} />
+              More <ChevronDown size={18} className={`transition-transform ${mobileAboutOpen ? 'rotate-180' : ''}`} />
             </button>
             {mobileAboutOpen && (
-              <div id="mobile-about-navigation-menu" className="flex w-full max-w-sm flex-col border-y py-2 text-left" style={{ borderColor: 'var(--navy-light)' }}>
+              <div id="mobile-more-navigation-menu" className="flex w-full max-w-sm flex-col border-y py-2 text-left" style={{ borderColor: 'var(--navy-light)' }}>
                 {ABOUT_LINKS.map(item => (
                   <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className={({ isActive }) => `border-l-2 px-4 py-2.5 transition-colors ${isActive ? 'border-[var(--accent)] bg-white/5 text-[var(--accent)]' : 'border-transparent text-white/75 hover:text-[var(--accent)]'}`}>
                     <span className="block text-sm font-semibold">{item.label}</span>

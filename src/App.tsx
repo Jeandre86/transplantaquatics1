@@ -46,6 +46,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
+const PartnersPage = lazy(() => import('./pages/PartnersPage'));
+const PartnerDetailPage = lazy(() => import('./pages/PartnerDetailPage'));
 const CoachClubPage = lazy(() => import('./pages/CoachClubPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const WriterPage = lazy(() => import('./pages/WriterPage'));
@@ -108,6 +110,9 @@ export default function App() {
           <Route path="from-the-pool-deck" element={<FromThePoolDeckPage />} />
           <Route path="from-the-pool-deck/:slug" element={<ArticlePage />} />
           <Route path="about" element={<AboutPage />} />
+          <Route path="partners" element={<PartnersPage />} />
+          <Route path="partners/:slug" element={<PartnerDetailPage />} />
+          <Route path="about/partners" element={<Navigate replace to="/partners" />} />
           <Route path="about/:section" element={<AboutPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="join" element={<JoinPage />} />

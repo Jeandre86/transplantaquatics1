@@ -53,6 +53,14 @@ export function normalizeCompetitionAgeGroup(raw: string | null | undefined): Ag
   return null;
 }
 
+/** Whether a canonical or legacy age-group label identifies an under-18 event. */
+export function isUnder18AgeGroup(raw: string | null | undefined): boolean {
+  const normalized = raw?.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (normalized === 'under 18' || normalized === 'under-18' || normalized === 'under eighteen') return true;
+  const ageGroup = normalizeCompetitionAgeGroup(raw);
+  return ageGroup !== null && ['5 and under', '6–8', '9–11', '12–14', '15–17'].includes(ageGroup);
+}
+
 function getCompetitionAgeGroupFromNumber(age: number): AgeGroup | null {
   if (!Number.isFinite(age) || age < 0) return null;
   if (age <= 5) return '5 and under';

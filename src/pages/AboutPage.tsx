@@ -70,7 +70,7 @@ export default function AboutPage() {
                       { icon: UsersRound, title: 'Put athletes first', copy: 'Discover swimmer profiles that bring together results, meet history and the details athletes choose to share.', href: '/athletes', link: 'Meet the athletes' },
                       { icon: Globe2, title: 'Connect countries and clubs', copy: 'Explore the people and clubs that make up an international community, and find ways to connect closer to home.', href: '/clubs', link: 'Find a club' },
                       { icon: BookOpenText, title: 'Share stories from the pool deck', copy: 'Read news and personal stories that put the people, preparation and community behind the performances in view.', href: '/from-the-pool-deck', link: 'Read the stories' },
-                      { icon: HeartHandshake, title: 'Celebrate the gift of donation', copy: 'Recognise the donors, families, clinicians, teammates and supporters whose generosity makes new journeys possible.', href: '/about/partners', link: 'Learn about our community' },
+                      { icon: HeartHandshake, title: 'Celebrate the gift of donation', copy: 'Recognise the donors, families, clinicians, teammates and supporters whose generosity makes new journeys possible.', href: '/partners', link: 'Learn about our community' },
                     ].map(({ icon: Icon, title, copy, href, link }) => <div key={title} className="flex flex-col bg-white p-6 sm:p-7">
                       <Icon size={21} strokeWidth={1.7} className="text-[var(--accent-dark)]" aria-hidden="true" />
                       <h3 className="mt-5 text-lg font-bold text-[var(--ink)]">{title}</h3>
@@ -330,7 +330,7 @@ export default function AboutPage() {
                   <div className="mt-1 bg-[var(--navy)] p-7 text-white sm:p-9 md:mt-0">
                     <h2 className="text-2xl font-bold leading-tight sm:text-3xl">Every athlete here is swimming because of a donor.</h2>
                     <p className="mt-4 text-sm leading-relaxed text-white/70">Learn about organ donation and talk with your family about your decision.</p>
-                    <Link to="/about/partners" className="mt-7 inline-flex items-center gap-2 bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-[var(--navy)] transition-colors hover:bg-white">Learn more <ArrowRight size={15} /></Link>
+                    <Link to="/partners" className="mt-7 inline-flex items-center gap-2 bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-[var(--navy)] transition-colors hover:bg-white">Learn more <ArrowRight size={15} /></Link>
                   </div>
                 </div>
               </section>

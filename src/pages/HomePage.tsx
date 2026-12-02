@@ -11,6 +11,7 @@ import { useFastestByTransplantType } from '../hooks/useFastestByTransplantType'
 import { loadDatabaseRankingPreview } from '../lib/databaseRankings';
 import { describeSupabaseError } from '../lib/supabase';
 import { loadPublicSwimmerDirectoryPage, type PublicSwimmerProfile } from '../lib/swimmerSubmissions';
+import { isUnder18AgeGroup } from '../lib/competitionAge';
 import { Skeleton } from '../components/Skeleton';
 import RankingTable from '../components/RankingTable';
 import SortableTable from '../components/SortableTable';
@@ -63,6 +64,7 @@ export default function HomePage() {
   useEffect(() => {
     if (fastestLoading || fastestError) return;
     const combinations = [...new Map(fastestSwims
+      .filter(swim => !isUnder18AgeGroup(swim.ageGroup))
       .filter(swim => TRANSPLANT_TYPES.includes(swim.transplantType as typeof TRANSPLANT_TYPES[number])
         && (swim.course === 'LCM' || swim.course === 'SCM') && !is25mEvent(swim.event))
       .map(swim => [`${swim.event}|${swim.course}`, { event: swim.event as Event, course: swim.course as Course }] as const)).values()];
@@ -85,10 +87,10 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    loadPublicSwimmerDirectoryPage({ page: 1, pageSize: 3, sortBy: 'featured' })
+    loadPublicSwimmerDirectoryPage({ page: 1, pageSize: 100, sortBy: 'featured' })
       .then(summary => {
         if (!active) return;
-        setAthleteProfiles(summary.rows);
+        setAthleteProfiles(summary.rows.filter(profile => !isUnder18AgeGroup(profile.age_group)).slice(0, 3));
         setAthleteCount(summary.totalCount);
         setCountryCount(summary.countryCount);
         setResultCount(summary.resultCount);
@@ -105,7 +107,8 @@ export default function HomePage() {
   }, []);
 
   const fastestEventSwims = databaseRankings
-    .filter(r => (gender === ALL || r.gender === gender) && (event === ALL || r.event === event)
+    .filter(r => !isUnder18AgeGroup(r.ageGroup)
+      && (gender === ALL || r.gender === gender) && (event === ALL || r.event === event)
       && (course === ALL || r.course === course) && !is25mEvent(r.event))
     .sort((a, b) => timeToSeconds(a.time) - timeToSeconds(b.time) || a.athleteName.localeCompare(b.athleteName));
   const fastestByAthlete = new Map<string, Ranking>();
@@ -113,6 +116,7 @@ export default function HomePage() {
   const topRankings = [...fastestByAthlete.values()].slice(0, 5);
   const featuredAthletes = athleteProfiles;
   const featuredRecords = [...latestRecords]
+    .filter(record => !isUnder18AgeGroup(record.ageGroup))
     .sort((a, b) => Number(is25mEvent(a.event)) - Number(is25mEvent(b.event)))
     .slice(0, 4);
   const featuredArticles = articles.slice(0, 3);
@@ -248,9 +252,9 @@ export default function HomePage() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><span className="text-sm font-semibold text-white/80">{transplantEvent} · {transplantCourse === 'LCM' ? 'Long course' : 'Short course'}</span><span className="font-mono text-[11px] text-white/55">Fastest available swim per type</span></div>
               <div className="divide-y divide-white/10 border-y border-white/10">
                 {TRANSPLANT_TYPES.map(type => {
-                  const matchingSwims = fastestSwims.filter(item => item.transplantType === type && item.event === transplantEvent && item.course === transplantCourse);
+                  const matchingSwims = fastestSwims.filter(item => !isUnder18AgeGroup(item.ageGroup) && item.transplantType === type && item.event === transplantEvent && item.course === transplantCourse);
                   const swim = matchingSwims.sort((a, b) => Number(b.status === 'verified') - Number(a.status === 'verified') || timeToSeconds(a.time) - timeToSeconds(b.time))[0];
-                  const times = fastestSwims.filter(item => TRANSPLANT_TYPES.includes(item.transplantType as typeof TRANSPLANT_TYPES[number]) && item.event === transplantEvent && item.course === transplantCourse).map(item => timeToSeconds(item.time)).filter(Number.isFinite);
+                  const times = fastestSwims.filter(item => !isUnder18AgeGroup(item.ageGroup) && TRANSPLANT_TYPES.includes(item.transplantType as typeof TRANSPLANT_TYPES[number]) && item.event === transplantEvent && item.course === transplantCourse).map(item => timeToSeconds(item.time)).filter(Number.isFinite);
                   const fastestTime = Math.min(...times, Number.POSITIVE_INFINITY);
                   const barWidth = swim && Number.isFinite(fastestTime) ? Math.max(12, fastestTime / timeToSeconds(swim.time) * 100) : 0;
                   return <div key={type} className="grid grid-cols-[10px_82px_minmax(0,1fr)_64px] items-center gap-2 py-3.5 sm:grid-cols-[10px_100px_minmax(0,1fr)_72px] sm:gap-3">
