@@ -4,6 +4,7 @@ import { ArrowRight, ExternalLink, Medal, UsersRound, BookOpenText, Globe2, Clip
 import { DEFAULT_ABOUT_SECTIONS, type AboutSection } from '../lib/aboutContent';
 import { supabase } from '../lib/supabase';
 import ContactMessageForm from '../components/ContactMessageForm';
+import Eyebrow from '../components/Eyebrow';
 
 export default function AboutPage() {
   const { section } = useParams();
@@ -32,7 +33,7 @@ export default function AboutPage() {
     <div>
       <section className="ta-page-top relative overflow-hidden border-b border-[var(--navy-light)]">
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 md:py-16">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">More</p>
+          <Eyebrow color="accent" onDark>More</Eyebrow>
           <h1 className="mt-4 max-w-4xl text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
             {selected?.title ?? story.title}
           </h1>
