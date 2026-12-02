@@ -32,7 +32,7 @@ export default function AboutPage() {
     <div>
       <section className="ta-page-top relative overflow-hidden border-b border-[var(--navy-light)]">
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 md:py-16">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">About Transplant Aquatics</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">More</p>
           <h1 className="mt-4 max-w-4xl text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
             {selected?.title ?? story.title}
           </h1>

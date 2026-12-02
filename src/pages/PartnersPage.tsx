@@ -29,7 +29,7 @@ export default function PartnersPage() {
     return () => { active = false; };
   }, []);
   return <div className="bg-[var(--paper)]">
-    <PageHeading eyebrow="About Transplant Aquatics" title="Partners" description="We welcome organisations that want to support transplant swimming." />
+    <PageHeading eyebrow="More" title="Partners" description="We welcome organisations that want to support transplant swimming." />
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6 sm:py-10">
       <section className="grid gap-6 border-b border-[var(--border)] pb-8 sm:gap-10 md:grid-cols-2" aria-label="Working together">
         <div><p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-dark)]">Working together</p><h2 className="mt-3 max-w-xl text-2xl font-extrabold leading-tight tracking-tight text-[var(--ink)] sm:text-3xl md:text-4xl">Partnerships help transplant swimming reach further.</h2></div>

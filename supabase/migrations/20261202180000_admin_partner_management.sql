@@ -52,6 +52,6 @@ values (
     'The World Transplant Games Federation (WTGF) is an international organisation that celebrates successful transplantation through the World Transplant Games and promotes awareness of organ donation and the benefits of sport after transplant. The Federation says the first competitive event for transplant recipients was held in Portsmouth in 1978.',
     'Swimming has been part of the World Transplant Games since their beginning. Its programme includes individual races and relays across the recognised strokes, with event details set out in the rules for each Games.'
   ],
-  'https://wtgf.org/about-us/', 'About the WTGF', '/assets/world-transplant-games-federation-logo.png', 'World Transplant Games Federation', 0
+  'https://wtgf.org/', 'https://wtgf.org/', '/assets/world-transplant-games-federation-logo.png', 'World Transplant Games Federation', 0
 )
 on conflict (slug) do nothing;

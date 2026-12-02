@@ -12,6 +12,7 @@ export default function PartnerDetailPage() {
   const { slug = '' } = useParams();
   const [partner, setPartner] = useState<Partner | undefined>(() => getPartner(slug));
   const [loading, setLoading] = useState(Boolean(supabase));
+  const websiteUrl = partner?.slug === 'world-transplant-games-federation' ? 'https://wtgf.org/' : partner?.website;
   useEffect(() => {
     setPartner(getPartner(slug));
     if (!supabase) { setLoading(false); return; }
@@ -28,7 +29,7 @@ export default function PartnerDetailPage() {
   if (!partner) return <div className="bg-[var(--paper)] px-4 py-12"><div className="mx-auto max-w-7xl"><EmptyState title="Partner not found" subtitle="This partner page may have moved or the address may be incorrect." action={<Link to="/partners" className="text-sm font-semibold text-[var(--accent-dark)] hover:underline">Back to partners</Link>} /></div></div>;
 
   return <div className="bg-[var(--paper)]">
-    <PageHeading eyebrow="About Transplant Aquatics" title="Partners" description="We welcome organisations that want to support transplant swimming.">
+    <PageHeading eyebrow="More" title="Partners" description="We welcome organisations that want to support transplant swimming.">
       <Link to="/partners" className="inline-flex min-h-7 items-center gap-1.5 text-[10px] font-semibold text-white transition-colors duration-150 ease-out hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"><ArrowLeft size={12} aria-hidden="true" />Back to partners</Link>
     </PageHeading>
     <div className="mx-auto max-w-7xl space-y-9 px-4 py-7 sm:px-6 sm:py-9">
@@ -42,10 +43,7 @@ export default function PartnerDetailPage() {
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-dark)]">Featured organisation</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">{partner.name}</h2>
           <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--muted)]">{partner.description.map(paragraph => <p key={paragraph}>{paragraph}</p>)}</div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <a href={partner.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 bg-[var(--navy)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-[var(--accent-dark)]">{partner.websiteLabel}<ExternalLink size={13} /></a>
-            {partner.slug === 'world-transplant-games-federation' && <a href="https://wtgf.org/swimming/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 border border-[var(--border)] px-4 py-2 text-sm font-semibold text-[var(--ink)] transition-colors duration-150 ease-out hover:border-[var(--accent-dark)]">Swimming at the Games<ExternalLink size={13} /></a>}
-          </div>
+          {websiteUrl && <div className="mt-5"><a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 bg-[var(--navy)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 ease-out hover:bg-[var(--accent-dark)]">{websiteUrl}<ExternalLink size={15} /></a></div>}
         </div>
         <aside className="flex flex-col justify-between gap-5 bg-[var(--navy)] p-4 text-white sm:p-5">
           <div><Handshake size={18} strokeWidth={1.6} className="text-[var(--accent)]" aria-hidden="true" /><p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Why we’re featuring them</p><p className="mt-2 text-sm font-semibold leading-snug">{partner.tagline}</p></div>
