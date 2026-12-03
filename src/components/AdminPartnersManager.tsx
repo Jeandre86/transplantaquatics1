@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import EmptyState from './EmptyState';
 import { describeSupabaseError, supabase } from '../lib/supabase';
@@ -15,8 +15,10 @@ export default function AdminPartnersManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const logoFileInput = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return; }
@@ -30,6 +32,26 @@ export default function AdminPartnersManager() {
 
   const update = (changes: Partial<Omit<PartnerRow, 'id'>>) => setForm(current => ({ ...current, ...changes }));
   const reset = () => { setForm(blank()); setEditingId(null); setNotice(''); };
+  const uploadLogo = async (file?: File) => {
+    if (!file) return;
+    if (!supabase) { setError('Supabase is not configured.'); return; }
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
+    if (!allowedTypes.includes(file.type)) { setError('Choose a JPG, PNG, WebP or SVG image.'); return; }
+    if (file.size > 5 * 1024 * 1024) { setError('The image must be 5 MB or smaller.'); return; }
+    setUploadingLogo(true); setError(''); setNotice('');
+    const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-').replace(/^-|-$/g, '') || 'partner-logo';
+    const path = `${crypto.randomUUID()}-${safeName}`;
+    const { data, error: uploadError } = await supabase.storage.from('partner-logos').upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+    if (uploadError) {
+      setError(`${describeSupabaseError(uploadError)}. Apply supabase/migrations/20261203100000_partner_logo_storage.sql in Supabase, then try again.`);
+    } else {
+      const { data: publicData } = supabase.storage.from('partner-logos').getPublicUrl(data.path);
+      update({ logo_url: publicData.publicUrl, logo_alt: form.name.trim() });
+      setNotice('Image uploaded. Its public URL is now in the image URL field.');
+    }
+    setUploadingLogo(false);
+    if (logoFileInput.current) logoFileInput.current.value = '';
+  };
   const save = async () => {
     if (!supabase) return;
     const slug = form.slug.trim() || form.name.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -59,13 +81,20 @@ export default function AdminPartnersManager() {
       <div className="mt-4 grid gap-3">
         <label className="text-xs font-semibold text-white/65">Name<input className={input} value={form.name} onChange={event => update({ name: event.target.value })} /></label>
         <label className="text-xs font-semibold text-white/65">Category<select className={input} value={form.category} onChange={event => update({ category: event.target.value as PartnerCategory })}>{categories.map(category => <option key={category}>{category}</option>)}</select></label>
-        <label className="text-xs font-semibold text-white/65">Logo image URL<input className={input} type="url" value={form.logo_url} onChange={event => update({ logo_url: event.target.value })} placeholder="https://… or /assets/logo.png" /></label>
+        <div>
+          <label htmlFor="partner-logo-upload" className="mb-2 block text-xs font-semibold text-white/65">Company image</label>
+          <input ref={logoFileInput} id="partner-logo-upload" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={event => void uploadLogo(event.target.files?.[0])} disabled={uploadingLogo} className="block w-full cursor-pointer border border-[var(--navy-light)] bg-[var(--navy)] text-sm text-white file:mr-3 file:border-0 file:bg-white/10 file:px-3 file:py-2.5 file:text-xs file:font-semibold file:text-white hover:file:bg-white/15 disabled:opacity-50" />
+          <p className="mt-1 text-[11px] text-white/40">JPG, PNG, WebP or SVG · up to 5 MB</p>
+          {uploadingLogo && <p role="status" className="mt-2 text-xs text-[var(--accent)]">Uploading image…</p>}
+        </div>
+        <label className="text-xs font-semibold text-white/65">Company image URL<input className={input} type="url" value={form.logo_url} onChange={event => update({ logo_url: event.target.value })} placeholder="The uploaded image URL will appear here" /></label>
+        {form.logo_url && <div className="flex items-center gap-3 border border-[var(--navy-light)] bg-[var(--navy)] p-3"><img src={form.logo_url} alt={form.logo_alt || form.name || 'Company logo preview'} className="h-12 w-24 shrink-0 bg-white object-contain p-1" /><span className="min-w-0 break-all text-xs text-white/55">{form.logo_url}</span></div>}
         <label className="text-xs font-semibold text-white/65">Short description<textarea className={input} rows={2} value={form.tagline} onChange={event => update({ tagline: event.target.value })} /></label>
         <label className="text-xs font-semibold text-white/65">Details<textarea className={input} rows={5} value={form.description.join('\n\n')} onChange={event => update({ description: event.target.value.split(/\n\s*\n/) })} placeholder="Separate paragraphs with a blank line" /></label>
         <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-white/65">Website URL<input className={input} type="url" value={form.website} onChange={event => update({ website: event.target.value })} placeholder="https://…" /></label><label className="text-xs font-semibold text-white/65">Website button label<input className={input} value={form.website_label} onChange={event => update({ website_label: event.target.value })} /></label></div>
         <label className="inline-flex items-center gap-2 text-xs text-white/70"><input type="checkbox" checked={form.is_published} onChange={event => update({ is_published: event.target.checked })} className="accent-[var(--accent)]" />Show this partner publicly</label>
       </div>
-      <div className="mt-5 flex justify-end border-t border-[var(--navy-light)] pt-4"><button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--navy)] disabled:opacity-40"><Save size={15} />{saving ? 'Saving…' : editingId ? 'Save changes' : 'Add partner'}</button></div>
+      <div className="mt-5 flex justify-end border-t border-[var(--navy-light)] pt-4"><button type="button" onClick={() => void save()} disabled={saving || uploadingLogo} className="inline-flex items-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--navy)] disabled:opacity-40"><Save size={15} />{saving ? 'Saving…' : editingId ? 'Save changes' : 'Add partner'}</button></div>
     </section>
   </div>;
 }
